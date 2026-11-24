@@ -21,7 +21,7 @@
     }
     const msgCount = M.notes('message').filter((n) => !n.hidden).length;
     const minds = M.pinnedMindsets();
-    const todos = M.todosOn(today);
+    const todos = M.todosOn(today).sort((a, b) => b.done - a.done); // 체크한 건 위로
     const over = M.overdue();
     const habits = M.todayHabits();
 

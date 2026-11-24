@@ -65,7 +65,7 @@
 
     const catBlocks = cats
       .map((c) => {
-        const items = list.filter((t) => t.categoryId === c.id);
+        const items = list.filter((t) => t.categoryId === c.id).sort((a, b) => b.done - a.done); // 체크한 건 위로
         const adding = TD.state.addingCat === c.id;
         const col = TD.COLORS[c.color] || TD.COLORS.gray;
         return `
