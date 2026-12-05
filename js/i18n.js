@@ -58,6 +58,8 @@
     'Moss': '이끼', 'Sage': '세이지', 'Bark': '나무껍질', 'Terracotta': '테라코타', 'Dry leaf': '마른 잎', 'Clay rose': '흙장미', 'Wildflower': '들꽃', 'Lake': '호수', 'Sand': '모래',
   };
 
+  /** 다른 파일에서 한국어 문장을 더할 때 */
+  TD.addKo = (dict) => Object.assign(KO, dict);
   TD.lang = () => (TD.store && TD.store.get().settings.lang) || 'ko';
   TD.t = (s, vars) => {
     let out = TD.lang() === 'ko' && KO[s] != null ? KO[s] : s;

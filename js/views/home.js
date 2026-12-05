@@ -35,6 +35,8 @@
         </div>
       </section>
 
+      ${TD.views.moodPanel()}
+
       ${minds.length
         ? `<section class="panel"><div class="ph"><span>${TD.t('principles')}</span></div><div class="pb">${minds.map((n) => `<p class="mind-line">${esc(n.text)}</p>`).join('')}</div></section>`
         : ''}
@@ -83,6 +85,7 @@
     });
   }
 
+  TD.views.showGlimmer = showGlimmer;
   TD.actions['open-box'] = (el) => {
     if (!TD.store.get().glimmers.length)
       return TD.ui.modal({
