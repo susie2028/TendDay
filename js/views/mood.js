@@ -101,15 +101,20 @@
     return { rows, sl, bedM };
   }
 
-  function recs() {
-    const { sl, bedM } = flags();
+  function recs(e = f, seed) {
+    const { sl, bedM } = flags(e);
     const out = [];
+    // 기록 화면에선 같은 기록이면 늘 같은 추천이 나오게 (id로 섞기)
+    let h = 0;
+    for (const ch of String(seed || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const rnd = seed ? () => ((h = (h * 1103515245 + 12345) >>> 0) / 4294967296) : Math.random;
+    const f = e;
     if (f.out === 0) out.push({ label: T('Walk outside for 10 minutes') });
     if (f.phone >= 4) out.push({ label: T('Put the phone down for 30 minutes') });
     if (f.work >= 5) out.push({ label: T('Stop work and stretch') });
     if (f.caf >= 2) out.push({ label: T('No more caffeine today') });
     if (sl < 360 || (bedM >= 60 && bedM < 360)) out.push({ label: T('Go to bed early tonight') });
-    const mine = [...comforts()].sort(() => Math.random() - 0.5).slice(0, 3);
+    const mine = [...comforts()].map((x) => [rnd(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]).slice(0, 3);
     const box = TD.store.get().glimmers.length ? [{ label: T('Open the glimmer box'), glimmer: true }] : [];
     // 게임하기는 항상 보여줘요
     const game = [{ label: T('Play a game') }];
@@ -179,12 +184,14 @@
     TD.store.update((s) => (s.moods = s.moods || []).push(entry));
   }
 
-  A['mood-redo'] = (el) => A['mood-open'](el, logs().find((m) => m.id === el.dataset.id));
-  A['mood-open'] = (el, from) => {
+  // (클릭으로 열 때 두 번째 값은 클릭 이벤트라서, 다시하기는 따로 넘겨요)
+  A['mood-redo'] = (el) => openCheck(logs().find((m) => m.id === el.dataset.id));
+  A['mood-open'] = () => openCheck(null);
+  function openCheck(from) {
     const last = logs().filter((m) => m.bed).slice(-1)[0] || {};
     const prev = todayLogs().slice(-1)[0] || {};
     f = { step: 0, stress: prev.stress != null ? prev.stress : 30, happy: prev.happy != null ? prev.happy : 60, work: 0, phone: 0, caf: 0, out: null, move: null, bed: last.bed || '00:00', wake: last.wake || '08:00', pick: null, recs: null };
-    if (from) {
+    if (from && from.id) {
       Object.assign(f, { stress: from.stress, happy: from.happy, editId: from.id });
       if (from.bed) Object.assign(f, { work: from.work, phone: from.phone, caf: from.caf, out: from.out, move: from.move, bed: from.bed, wake: from.wake });
     }
@@ -248,11 +255,11 @@
     // 첫 화면 버튼에 상태 표시
     const p = document.querySelector('.mood-foot .primary');
     if (p) p.dataset.kind = f.stress >= 50 ? 'next' : 'save';
-  };
+  }
   // 목록 수정 뒤 결과 화면으로 다시
   A['mood-reopen'] = () => {
     const keep = f;
-    A['mood-open']();
+    openCheck(null);
     f = keep;
     TD.ui.refresh();
   };
@@ -278,7 +285,8 @@
       more = `
         <div class="mood-table">${rows.map((r) => `<div class="${r.bad ? 'bad' : ''}"><span>${T(r.k)}</span><b>${esc(r.v)}</b></div>`).join('')}</div>
         ${bad.length ? `<ul class="mood-flags">${bad.map((r) => `<li>${T(r.note)}</li>`).join('')}</ul>` : ''}
-        ${e.pick ? `<p class="mood-note">${T('Picked')} · ${esc(e.pick)}</p>` : ''}`;
+        <div class="mood-sec">${T('Try one of these')}</div>
+        <div class="mood-recs">${recs(e, e.id).map((r) => `<button class="mood-rec ${r.glimmer ? 'gl' : ''}" data-action="mood-try" ${r.glimmer ? 'data-glimmer="1"' : ''} data-label="${esc(r.label)}">${esc(r.label)}</button>`).join('')}</div>`;
     }
     return `
       <div class="mood-entry">
@@ -377,6 +385,10 @@
     return { title: T('Mood log'), actions: `<button class="btn" data-action="mood-open">${T('Check in')}</button>`, left, right };
   };
 
+  A['mood-try'] = (el) => {
+    if (el.dataset.glimmer) return TD.views.showGlimmer();
+    TD.ui.toast(T('Good. {x}', { x: el.dataset.label }));
+  };
   A['mood-pick'] = (el) => { TD.state.moodSel = el.dataset.date; TD.app.render(); };
   A['mood-month'] = (el) => {
     const d = U.parse(TD.state.moodMonth);
