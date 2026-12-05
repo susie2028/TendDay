@@ -25,7 +25,7 @@
     'One per line': '한 줄에 하나씩', 'Open the glimmer box': '행복 상자 열기',
     'Walk outside for 10 minutes': '밖에서 10분만 걷기', 'Put the phone down for 30 minutes': '폰 내려두고 30분 쉬기',
     'Go to bed early tonight': '오늘은 일찍 자기', 'Stop work and stretch': '작업 멈추고 스트레칭', 'No more caffeine today': '오늘 카페인은 그만',
-    'Good. {x}': '좋아요. {x}', 'history': '기록', 'Mood': '기분 기록', 'Mood log': '기분 기록',
+    'Good. {x}': '좋아요. {x}', 'history': '기록', 'Redo': '다시하기', 'Mood': '기분 기록', 'Mood log': '기분 기록',
     'avg stress': '평균 스트레스', 'avg happiness': '평균 행복', 'stressed days': '스트레스 50↑',
     '{n} days': '{n}일', 'On stressed days': '스트레스 높은 날엔', 'Most often': '자주 걸린 것', '{x} ({n}×)': '{x} ({n}번)',
     'Heaviest weekday': '스트레스 높은 요일', 'No check-ins this month': '이번 달 기록이 없어요', 'No check-in this day': '이 날은 기록이 없어요',
@@ -167,13 +167,27 @@
     const now = new Date();
     const entry = { id: U.uid(), date: U.today(), time: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`, stress: f.stress, happy: f.happy };
     if (f.stress >= 50) Object.assign(entry, { work: f.work, phone: f.phone, caf: f.caf, out: f.out, move: f.move, bed: f.bed, wake: f.wake, pick: f.pick || null });
+    // 다시하기: 그 기록을 새 답으로 바꿔요 (날짜·시간은 그대로)
+    if (f.editId) {
+      return TD.store.update((s) => {
+        const i = s.moods.findIndex((m) => m.id === f.editId);
+        if (i < 0) return;
+        const old = s.moods[i];
+        s.moods[i] = Object.assign(entry, { id: old.id, date: old.date, time: old.time });
+      });
+    }
     TD.store.update((s) => (s.moods = s.moods || []).push(entry));
   }
 
-  A['mood-open'] = () => {
+  A['mood-redo'] = (el) => A['mood-open'](el, logs().find((m) => m.id === el.dataset.id));
+  A['mood-open'] = (el, from) => {
     const last = logs().filter((m) => m.bed).slice(-1)[0] || {};
     const prev = todayLogs().slice(-1)[0] || {};
     f = { step: 0, stress: prev.stress != null ? prev.stress : 30, happy: prev.happy != null ? prev.happy : 60, work: 0, phone: 0, caf: 0, out: null, move: null, bed: last.bed || '00:00', wake: last.wake || '08:00', pick: null, recs: null };
+    if (from) {
+      Object.assign(f, { stress: from.stress, happy: from.happy, editId: from.id });
+      if (from.bed) Object.assign(f, { work: from.work, phone: from.phone, caf: from.caf, out: from.out, move: from.move, bed: from.bed, wake: from.wake });
+    }
     TD.ui.modal({
       title: T('mood'),
       body: render,
@@ -268,7 +282,7 @@
     }
     return `
       <div class="mood-entry">
-        <div class="mood-entry-h"><span>${e.time}</span><button class="link" data-action="mood-del" data-id="${e.id}">${T('Delete')}</button></div>
+        <div class="mood-entry-h"><span>${e.time}</span><span class="r"><button class="link" data-action="mood-redo" data-id="${e.id}">${T('Redo')}</button><button class="link" data-action="mood-del" data-id="${e.id}">${T('Delete')}</button></span></div>
         ${bar(T('Stress'), e.stress, COLORS.stress)}${bar(T('Happiness'), e.happy, COLORS.happy)}
         ${more}
       </div>`;
