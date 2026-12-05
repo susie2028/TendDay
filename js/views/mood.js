@@ -25,7 +25,7 @@
     'One per line': '한 줄에 하나씩', 'Open the glimmer box': '행복 상자 열기',
     'Walk outside for 10 minutes': '밖에서 10분만 걷기', 'Put the phone down for 30 minutes': '폰 내려두고 30분 쉬기',
     'Go to bed early tonight': '오늘은 일찍 자기', 'Stop work and stretch': '작업 멈추고 스트레칭', 'No more caffeine today': '오늘 카페인은 그만',
-    'Good. {x}': '좋아요. {x}', 'history': '기록', 'Redo': '다시하기', 'Mood': '기분 기록', 'Mood log': '기분 기록',
+    'Good. {x}': '좋아요. {x}', 'history': '기록', 'Redo': '다시하기', 'Mood': '기분', 'Mood log': '기분 기록',
     'avg stress': '평균 스트레스', 'avg happiness': '평균 행복', 'stressed days': '스트레스 50↑',
     '{n} days': '{n}일', 'On stressed days': '스트레스 높은 날엔', 'Most often': '자주 걸린 것', '{x} ({n}×)': '{x} ({n}번)',
     'Heaviest weekday': '스트레스 높은 요일', 'No check-ins this month': '이번 달 기록이 없어요', 'No check-in this day': '이 날은 기록이 없어요',
@@ -374,7 +374,7 @@
         <div class="pb">${list.length ? list.slice().reverse().map(entryCard).join('') : `<p class="empty">${T('No check-in this day')}</p>`}</div>
       </section>
       <section class="panel"><div class="ph"><span>${U.fmtMonth(month)}</span></div><div class="pb">${stats}</div></section>`;
-    return { title: T('Mood'), actions: `<button class="btn" data-action="mood-open">${T('Check in')}</button>`, left, right };
+    return { title: T('Mood log'), actions: `<button class="btn" data-action="mood-open">${T('Check in')}</button>`, left, right };
   };
 
   A['mood-pick'] = (el) => { TD.state.moodSel = el.dataset.date; TD.app.render(); };

@@ -6,10 +6,10 @@
     { id: 'home', label: 'Today', icon: 'sun' },
     { id: 'todo', label: 'Tasks', icon: 'todo' },
     { id: 'habits', label: 'Habits', icon: 'repeat' },
+    { id: 'mood', label: 'Mood', icon: 'smile' },
     { id: 'notes', label: 'Notes', icon: 'note' },
     { id: 'focus', label: 'Focus', icon: 'timer' },
     { id: 'glimmers', label: 'Glimmers', icon: 'gift' },
-    { id: 'mood', label: 'Mood', icon: 'sun', hidden: true, parent: 'home' },
   ];
 
   TD.state = {
