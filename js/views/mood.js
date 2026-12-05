@@ -25,7 +25,7 @@
     'One per line': '한 줄에 하나씩', 'Open the glimmer box': '행복 상자 열기',
     'Walk outside for 10 minutes': '밖에서 10분만 걷기', 'Put the phone down for 30 minutes': '폰 내려두고 30분 쉬기',
     'Go to bed early tonight': '오늘은 일찍 자기', 'Stop work and stretch': '작업 멈추고 스트레칭', 'No more caffeine today': '오늘 카페인은 그만',
-    'Good. {x}': '좋아요. {x}', 'history': '기록', 'Redo': '다시하기', 'Mood': '기분', 'Mood log': '기분 기록',
+    'Good. {x}': '좋아요. {x}', 'history': '기록', 'Anything on your mind?': '따로 적고 싶은 이유가 있나요?', 'Write it if you want': '쓰고 싶으면 적어요', 'optional': '선택', 'Redo': '다시하기', 'Mood': '기분', 'Mood log': '기분 기록',
     'avg stress': '평균 스트레스', 'avg happiness': '평균 행복', 'stressed days': '스트레스 50↑',
     '{n} days': '{n}일', 'On stressed days': '스트레스 높은 날엔', 'Most often': '자주 걸린 것', '{x} ({n}×)': '{x} ({n}번)',
     'Heaviest weekday': '스트레스 높은 요일', 'No check-ins this month': '이번 달 기록이 없어요', 'No check-in this day': '이 날은 기록이 없어요',
@@ -133,6 +133,8 @@
     const head = `<p class="mood-sum">${T('Happiness {h} · Stress {s}', { h: `<b style="color:${COLORS.happy}">${f.happy}</b>`, s: `<b style="color:${COLORS.stress}">${f.stress}</b>` })}</p>`;
     if (s === 1)
       return `${head}<p class="mood-note">${T("Stress came out at 50% or more. Let's look at today.")}</p>
+        <p class="mood-q">${T('Anything on your mind?')} <span class="opt">${T('optional')}</span></p>
+        <textarea class="input mood-why" data-mwhy rows="2" maxlength="500" placeholder="${T('Write it if you want')}">${esc(f.why || '')}</textarea>
         <p class="mood-q">${T('How many hours today?')}</p>
         ${step('work', T('Work'), fmtH, 16, 0.5)}
         ${step('phone', T('Phone'), fmtH, 16, 0.5)}
@@ -159,6 +161,7 @@
     const avg = prev.length >= 2 ? Math.round(prev.reduce((a, m) => a + m.stress, 0) / prev.length) : null;
     f.recs = f.recs || recs();
     return `${head}
+      ${f.why && f.why.trim() ? `<p class="mood-why-q">${esc(f.why.trim())}</p>` : ''}
       <div class="mood-sec">${T('Today, objectively')}</div>
       <div class="mood-table">${rows.map((r) => `<div class="${r.bad ? 'bad' : ''}"><span>${T(r.k)}</span><b>${esc(r.v)}</b></div>`).join('')}</div>
       <ul class="mood-flags">${bad.length ? bad.map((r) => `<li>${T(r.note)}</li>`).join('') : `<li class="ok">${T('Nothing stands out — some days are just heavy.')}</li>`}</ul>
@@ -171,7 +174,7 @@
   function save() {
     const now = new Date();
     const entry = { id: U.uid(), date: U.today(), time: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`, stress: f.stress, happy: f.happy };
-    if (f.stress >= 50) Object.assign(entry, { work: f.work, phone: f.phone, caf: f.caf, out: f.out, move: f.move, bed: f.bed, wake: f.wake, pick: f.pick || null });
+    if (f.stress >= 50) Object.assign(entry, { work: f.work, phone: f.phone, caf: f.caf, out: f.out, move: f.move, bed: f.bed, wake: f.wake, pick: f.pick || null, why: (f.why || '').trim() || null });
     // 다시하기: 그 기록을 새 답으로 바꿔요 (날짜·시간은 그대로)
     if (f.editId) {
       return TD.store.update((s) => {
@@ -193,7 +196,7 @@
     f = { step: 0, stress: prev.stress != null ? prev.stress : 30, happy: prev.happy != null ? prev.happy : 60, work: 0, phone: 0, caf: 0, out: null, move: null, bed: last.bed || '00:00', wake: last.wake || '08:00', pick: null, recs: null };
     if (from && from.id) {
       Object.assign(f, { stress: from.stress, happy: from.happy, editId: from.id });
-      if (from.bed) Object.assign(f, { work: from.work, phone: from.phone, caf: from.caf, out: from.out, move: from.move, bed: from.bed, wake: from.wake });
+      if (from.bed) Object.assign(f, { work: from.work, phone: from.phone, caf: from.caf, out: from.out, move: from.move, bed: from.bed, wake: from.wake, why: from.why || '' });
     }
     TD.ui.modal({
       title: T('mood'),
@@ -212,6 +215,7 @@
             const want = f.stress >= 50 ? 'next' : 'save';
             if (foot && foot.dataset.kind !== want) { foot.outerHTML = want === 'next' ? `<button class="btn primary" data-mstep="1" data-kind="next">${T('Next')}</button>` : `<button class="btn primary" data-msave data-kind="save">${T('Save')}</button>`; }
           }
+          if (e.target.hasAttribute('data-mwhy')) f.why = e.target.value;
           const t = e.target.dataset.mt;
           if (t) { f[t] = e.target.value; const el = body.querySelector('#mood-sleep'); if (el) el.textContent = T('Slept {t}', { t: fmtDur(sleepMin(f.bed, f.wake)) }); }
         });
@@ -283,6 +287,7 @@
       const { rows } = flags(e);
       const bad = rows.filter((r) => r.bad);
       more = `
+        ${e.why ? `<p class="mood-why-q">${esc(e.why)}</p>` : ''}
         <div class="mood-table">${rows.map((r) => `<div class="${r.bad ? 'bad' : ''}"><span>${T(r.k)}</span><b>${esc(r.v)}</b></div>`).join('')}</div>
         ${bad.length ? `<ul class="mood-flags">${bad.map((r) => `<li>${T(r.note)}</li>`).join('')}</ul>` : ''}
         <div class="mood-sec">${T('Try one of these')}</div>

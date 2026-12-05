@@ -366,8 +366,11 @@ textarea.input { height: auto; min-height: 90px; padding: 8px 10px; resize: vert
 .mood-flags { margin: 10px 0 0; padding: 0 0 0 16px; font-size: 13.5px; line-height: 1.7; }
 .mood-flags li::marker { color: #c4574b; }
 .mood-flags li.ok { list-style: none; margin-left: -16px; color: var(--text-2); }
-.mood-recs { display: flex; flex-wrap: wrap; gap: 6px; }
-.mood-rec { padding: 7px 11px; border: 1px solid var(--line); border-radius: 3px; background: var(--field); font-size: 13.5px; text-align: left; }
+.mood-recs { display: flex; flex-wrap: wrap; gap: 4px; }
+.mood-q .opt { font-family: var(--mono); font-size: 11px; color: var(--text-3); margin-left: 4px; }
+.mood-why { width: 100%; resize: vertical; min-height: 54px; margin-bottom: 14px; font: inherit; font-size: 14px; line-height: 1.5; padding: 8px 10px; }
+.mood-why-q { margin: 4px 0 10px; padding: 2px 0 2px 10px; border-left: 2px solid #c4574b; font-size: 14px; line-height: 1.55; white-space: pre-wrap; color: var(--text); }
+.mood-rec { padding: 3px 8px; border: 1px solid var(--line); border-radius: 3px; background: var(--field); font-size: 12.5px; line-height: 1.5; text-align: left; }
 .mood-rec.gl { border-color: #a9c9e3; background: color-mix(in srgb, #6fa8d6 10%, var(--panel)); }
 .mood-rec.on { border-color: var(--text); background: var(--text); color: var(--panel); }
 
@@ -454,7 +457,8 @@ body.sorting .bday-list { min-height: 50px; }
   .overlay:has(.sheet.small) { place-items: center; }
   .sheet.small { width: min(360px, calc(100vw - 32px)); border-radius: 4px; padding-bottom: 0; }
   .pomo-time { font-size: 64px; }
-  .mood-rec { font-size: 15px; padding: 9px 12px; }
+  .mood-rec { font-size: 13.5px; padding: 5px 9px; }
+  .mood-why { font-size: 16px; }
   .mb { height: 22px; }
   .mb i { width: 4px; }
   .gauge::-webkit-slider-thumb { width: 26px; height: 26px; margin-top: -8px; }
