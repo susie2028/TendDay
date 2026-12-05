@@ -85,7 +85,7 @@
   function flags() {
     const sl = sleepMin(f.bed, f.wake), bedM = mins(f.bed);
     const rows = [
-      { k: 'Work', v: fmtH(f.work), bad: f.work >= 8, note: 'Long work day' },
+      { k: 'Work', v: fmtH(f.work), bad: f.work >= 5, note: 'Long work day' },
       { k: 'Phone', v: fmtH(f.phone), bad: f.phone >= 4, note: 'Lots of screen time' },
       { k: 'Caffeine', v: T('{n} cups', { n: f.caf }), bad: f.caf >= 3, note: 'A lot of caffeine' },
       { k: 'Outside', v: T(OUT[f.out]), bad: f.out === 0, note: 'Barely went out' },
@@ -101,7 +101,7 @@
     const out = [];
     if (f.out === 0) out.push({ label: T('Walk outside for 10 minutes') });
     if (f.phone >= 4) out.push({ label: T('Put the phone down for 30 minutes') });
-    if (f.work >= 8) out.push({ label: T('Stop work and stretch') });
+    if (f.work >= 5) out.push({ label: T('Stop work and stretch') });
     if (f.caf >= 3) out.push({ label: T('No more caffeine today') });
     if (sl < 360 || (bedM >= 60 && bedM < 360)) out.push({ label: T('Go to bed early tonight') });
     const mine = [...comforts()].sort(() => Math.random() - 0.5).slice(0, 3);
