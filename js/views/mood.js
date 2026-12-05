@@ -57,7 +57,7 @@
       <div class="mood-row"><span>${label}</span><div class="mood-track"><i style="width:${v}%;background:${color}"></i></div><b>${v}</b></div>`;
     return `
       <section class="panel">
-        <div class="ph"><span>${T('mood')}</span>${last ? `<span>${T('today {t}', { t: last.time })}</span>` : ''}<span class="r">${logs().length ? `<a href="#mood">${T('history')}</a>` : ''}<button class="btn sm" data-action="mood-open">${T('Check in')}</button></span></div>
+        <div class="ph"><span>${T('mood')}</span>${last ? `<span>${T('today {t}', { t: last.time })}</span>` : ''}<span class="r">${logs().length ? `<a href="#mood">${T('history')}</a>` : ''}<button class="link" data-action="mood-open">${T('Check in')}</button></span></div>
         <div class="pb">
           ${last ? bar(T('Stress'), last.stress, COLORS.stress) + bar(T('Happiness'), last.happy, COLORS.happy) : `<p class="empty">${T('Not checked today')}</p>`}
         </div>
