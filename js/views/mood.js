@@ -25,13 +25,13 @@
     'One per line': '한 줄에 하나씩', 'Open the glimmer box': '행복 상자 열기',
     'Walk outside for 10 minutes': '밖에서 10분만 걷기', 'Put the phone down for 30 minutes': '폰 내려두고 30분 쉬기',
     'Go to bed early tonight': '오늘은 일찍 자기', 'Stop work and stretch': '작업 멈추고 스트레칭', 'No more caffeine today': '오늘 카페인은 그만',
-    'Good. {x}': '좋아요. {x}', 'today {t}': '오늘 {t}',
+    'Good. {x}': '좋아요. {x}', 'Play a game': '게임하기', 'today {t}': '오늘 {t}',
   });
 
   const COLORS = { stress: '#c4574b', happy: '#6fa8d6' };
   const DEFAULT_COMFORT = {
-    ko: ['좋아하는 게임 하기', '넷플릭스 보기', '따뜻한 차 마시기', '좋아하는 음악 듣기', '따뜻한 물로 샤워하기'],
-    en: ['Play a favorite game', 'Watch Netflix', 'Make a warm tea', 'Listen to favorite music', 'Take a warm shower'],
+    ko: ['넷플릭스 보기', '따뜻한 차 마시기', '좋아하는 음악 듣기', '따뜻한 물로 샤워하기'],
+    en: ['Watch Netflix', 'Make a warm tea', 'Listen to favorite music', 'Take a warm shower'],
   };
   const comforts = () => TD.store.get().settings.comforts || DEFAULT_COMFORT[TD.lang()] || DEFAULT_COMFORT.en;
   const logs = () => TD.store.get().moods || [];
@@ -106,7 +106,10 @@
     if (sl < 360 || (bedM >= 60 && bedM < 360)) out.push({ label: T('Go to bed early tonight') });
     const mine = [...comforts()].sort(() => Math.random() - 0.5).slice(0, 3);
     const box = TD.store.get().glimmers.length ? [{ label: T('Open the glimmer box'), glimmer: true }] : [];
-    return box.concat(out.slice(0, 3), mine.map((label) => ({ label, mine: true })));
+    // 게임하기는 항상 보여줘요
+    const game = [{ label: T('Play a game') }];
+    const rest = mine.filter((x) => x !== game[0].label);
+    return box.concat(game, out.slice(0, 3), rest.map((label) => ({ label, mine: true })));
   }
 
   function render() {
