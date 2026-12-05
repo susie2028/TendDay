@@ -9,6 +9,7 @@
     { id: 'notes', label: 'Notes', icon: 'note' },
     { id: 'focus', label: 'Focus', icon: 'timer' },
     { id: 'glimmers', label: 'Glimmers', icon: 'gift' },
+    { id: 'mood', label: 'Mood', icon: 'sun', hidden: true, parent: 'home' },
   ];
 
   TD.state = {
@@ -36,11 +37,12 @@
 
   function renderNav() {
     const cur = current();
+    const active = (ROUTES.find((r) => r.id === cur) || {}).parent || cur;
     const s = TD.store.get();
     document.getElementById('nav').innerHTML = `
       <div class="nav-top"><b>TendDay</b><span>${TD.t('{n} open', { n: s.todos.filter((t) => !t.done).length })}</span></div>
-      ${ROUTES.map(
-        (r) => `<a href="#${r.id}" class="${r.id === cur ? 'active' : ''}" ${r.id === cur ? 'aria-current="page"' : ''} aria-label="${TD.t(r.label)}"><i class="nav-ic">${TD.icon(r.icon, 23)}</i><span>${TD.t(r.label)}</span></a>`
+      ${ROUTES.filter((r) => !r.hidden).map(
+        (r) => `<a href="#${r.id}" class="${r.id === active ? 'active' : ''}" ${r.id === active ? 'aria-current="page"' : ''} aria-label="${TD.t(r.label)}"><i class="nav-ic">${TD.icon(r.icon, 23)}</i><span>${TD.t(r.label)}</span></a>`
       ).join('')}
       <hr>
       <a href="#" data-action="open-settings"><span>${TD.t('Settings')}</span></a>`;

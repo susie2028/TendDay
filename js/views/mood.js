@@ -25,7 +25,12 @@
     'One per line': '한 줄에 하나씩', 'Open the glimmer box': '행복 상자 열기',
     'Walk outside for 10 minutes': '밖에서 10분만 걷기', 'Put the phone down for 30 minutes': '폰 내려두고 30분 쉬기',
     'Go to bed early tonight': '오늘은 일찍 자기', 'Stop work and stretch': '작업 멈추고 스트레칭', 'No more caffeine today': '오늘 카페인은 그만',
-    'Good. {x}': '좋아요. {x}', 'Play a game': '게임하기', 'today {t}': '오늘 {t}',
+    'Good. {x}': '좋아요. {x}', 'history': '기록', 'Mood': '기분 기록', 'Mood log': '기분 기록',
+    'avg stress': '평균 스트레스', 'avg happiness': '평균 행복', 'stressed days': '스트레스 50↑',
+    '{n} days': '{n}일', 'On stressed days': '스트레스 높은 날엔', 'Most often': '자주 걸린 것', '{x} ({n}×)': '{x} ({n}번)',
+    'Heaviest weekday': '스트레스 높은 요일', 'No check-ins this month': '이번 달 기록이 없어요', 'No check-in this day': '이 날은 기록이 없어요',
+    'Picked': '고른 것', 'Delete this check-in?': '이 기록을 삭제할까요?', 'avg {n}': '평균 {n}', 'Delete': '삭제',
+    'Only shown for check-ins with stress 50+.': '스트레스 50 이상일 때 답한 것만 모아요.', 'Play a game': '게임하기', 'today {t}': '오늘 {t}',
   });
 
   const COLORS = { stress: '#c4574b', happy: '#6fa8d6' };
@@ -52,7 +57,7 @@
       <div class="mood-row"><span>${label}</span><div class="mood-track"><i style="width:${v}%;background:${color}"></i></div><b>${v}</b></div>`;
     return `
       <section class="panel">
-        <div class="ph"><span>${T('mood')}</span>${last ? `<span>${T('today {t}', { t: last.time })}</span>` : ''}<span class="r"><button class="btn sm" data-action="mood-open">${T('Check in')}</button></span></div>
+        <div class="ph"><span>${T('mood')}</span>${last ? `<span>${T('today {t}', { t: last.time })}</span>` : ''}<span class="r">${logs().length ? `<a href="#mood">${T('history')}</a>` : ''}<button class="btn sm" data-action="mood-open">${T('Check in')}</button></span></div>
         <div class="pb">
           ${last ? bar(T('Stress'), last.stress, COLORS.stress) + bar(T('Happiness'), last.happy, COLORS.happy) : `<p class="empty">${T('Not checked today')}</p>`}
         </div>
@@ -82,16 +87,16 @@
       <button class="btn primary" ${next == null ? 'data-msave' : `data-mstep="${next}"`}>${T(label)}</button>
     </div>`;
 
-  function flags() {
-    const sl = sleepMin(f.bed, f.wake), bedM = mins(f.bed);
+  function flags(e = f) {
+    const sl = sleepMin(e.bed, e.wake), bedM = mins(e.bed);
     const rows = [
-      { k: 'Work', v: fmtH(f.work), bad: f.work >= 5, note: 'Long work day' },
-      { k: 'Phone', v: fmtH(f.phone), bad: f.phone >= 4, note: 'Lots of screen time' },
-      { k: 'Caffeine', v: T('{n} cups', { n: f.caf }), bad: f.caf >= 3, note: 'A lot of caffeine' },
-      { k: 'Outside', v: T(OUT[f.out]), bad: f.out === 0, note: 'Barely went out' },
-      { k: 'Movement', v: T(MOVE[f.move]), bad: f.move === 0, note: 'Hardly moved' },
+      { k: 'Work', v: fmtH(e.work), bad: e.work >= 5, note: 'Long work day' },
+      { k: 'Phone', v: fmtH(e.phone), bad: e.phone >= 4, note: 'Lots of screen time' },
+      { k: 'Caffeine', v: T('{n} cups', { n: e.caf }), bad: e.caf >= 2, note: 'A lot of caffeine' },
+      { k: 'Outside', v: T(OUT[e.out]), bad: e.out === 0, note: 'Barely went out' },
+      { k: 'Movement', v: T(MOVE[e.move]), bad: e.move === 0, note: 'Hardly moved' },
       { k: 'Sleep', v: fmtDur(sl), bad: sl < 360, note: 'Short sleep' },
-      { k: 'Bedtime', v: f.bed, bad: bedM >= 60 && bedM < 360, note: 'Late night' },
+      { k: 'Bedtime', v: e.bed, bad: bedM >= 60 && bedM < 360, note: 'Late night' },
     ];
     return { rows, sl, bedM };
   }
@@ -102,7 +107,7 @@
     if (f.out === 0) out.push({ label: T('Walk outside for 10 minutes') });
     if (f.phone >= 4) out.push({ label: T('Put the phone down for 30 minutes') });
     if (f.work >= 5) out.push({ label: T('Stop work and stretch') });
-    if (f.caf >= 3) out.push({ label: T('No more caffeine today') });
+    if (f.caf >= 2) out.push({ label: T('No more caffeine today') });
     if (sl < 360 || (bedM >= 60 && bedM < 360)) out.push({ label: T('Go to bed early tonight') });
     const mine = [...comforts()].sort(() => Math.random() - 0.5).slice(0, 3);
     const box = TD.store.get().glimmers.length ? [{ label: T('Open the glimmer box'), glimmer: true }] : [];
@@ -237,4 +242,136 @@
     f = keep;
     TD.ui.refresh();
   };
+
+  /* ---------- 기분 기록 화면: 달력 + 흐름 그래프 + 그날 결과 ---------- */
+  const byDay = () => {
+    const m = {};
+    logs().forEach((e) => (m[e.date] = m[e.date] || []).push(e));
+    return m;
+  };
+  const avgOf = (list, k) => Math.round(list.reduce((a, e) => a + e[k], 0) / list.length);
+  TD.views.moodDay = (d) => {
+    const list = byDay()[d];
+    return list ? { stress: avgOf(list, 'stress'), happy: avgOf(list, 'happy') } : null;
+  };
+
+  function entryCard(e) {
+    const bar = (label, v, color) => `<div class="mood-row"><span>${label}</span><div class="mood-track"><i style="width:${v}%;background:${color}"></i></div><b>${v}</b></div>`;
+    let more = '';
+    if (e.bed) {
+      const { rows } = flags(e);
+      const bad = rows.filter((r) => r.bad);
+      more = `
+        <div class="mood-table">${rows.map((r) => `<div class="${r.bad ? 'bad' : ''}"><span>${T(r.k)}</span><b>${esc(r.v)}</b></div>`).join('')}</div>
+        ${bad.length ? `<ul class="mood-flags">${bad.map((r) => `<li>${T(r.note)}</li>`).join('')}</ul>` : ''}
+        ${e.pick ? `<p class="mood-note">${T('Picked')} · ${esc(e.pick)}</p>` : ''}`;
+    }
+    return `
+      <div class="mood-entry">
+        <div class="mood-entry-h"><span>${e.time}</span><button class="link" data-action="mood-del" data-id="${e.id}">${T('Delete')}</button></div>
+        ${bar(T('Stress'), e.stress, COLORS.stress)}${bar(T('Happiness'), e.happy, COLORS.happy)}
+        ${more}
+      </div>`;
+  }
+
+  function chart(month, days) {
+    const W = 600, H = 150, P = 8;
+    const last = new Date(+month.slice(0, 4), +month.slice(5, 7), 0).getDate();
+    const x = (day) => P + ((day - 1) / (last - 1)) * (W - 2 * P);
+    const y = (v) => P + (1 - v / 100) * (H - 2 * P);
+    const pts = (k) => days.map(([d, v]) => `${x(+d.slice(8)).toFixed(1)},${y(v[k]).toFixed(1)}`).join(' ');
+    const dots = (k, c) => days.map(([d, v]) => `<circle cx="${x(+d.slice(8)).toFixed(1)}" cy="${y(v[k]).toFixed(1)}" r="3" fill="${c}"/>`).join('');
+    return `
+      <svg class="mood-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${T('Mood log')}">
+        <line x1="${P}" x2="${W - P}" y1="${y(50)}" y2="${y(50)}" stroke="var(--line)" stroke-dasharray="4 4"/>
+        ${days.length > 1 ? `<polyline points="${pts('happy')}" fill="none" stroke="${COLORS.happy}" stroke-width="2" vector-effect="non-scaling-stroke"/><polyline points="${pts('stress')}" fill="none" stroke="${COLORS.stress}" stroke-width="2" vector-effect="non-scaling-stroke"/>` : ''}
+        ${dots('happy', COLORS.happy)}${dots('stress', COLORS.stress)}
+      </svg>
+      <div class="mood-axis"><span>1</span><span>${Math.ceil(last / 2)}</span><span>${last}</span></div>`;
+  }
+
+  TD.views.mood = () => {
+    const today = U.today();
+    const month = TD.state.moodMonth || (TD.state.moodMonth = today.slice(0, 8) + '01');
+    const map = byDay();
+    const ym = month.slice(0, 7);
+    const days = Object.keys(map).filter((d) => d.startsWith(ym)).sort().map((d) => [d, TD.views.moodDay(d)]);
+    const sel = TD.state.moodSel && TD.state.moodSel.startsWith(ym) ? TD.state.moodSel : (map[today] && today.startsWith(ym) ? today : (days.length ? days[days.length - 1][0] : today));
+
+    const d0 = U.parse(month), y0 = d0.getFullYear(), m0 = d0.getMonth();
+    const lastD = new Date(y0, m0 + 1, 0).getDate(), lead = (new Date(y0, m0, 1).getDay() + 6) % 7;
+    let cells = '<span></span>'.repeat(lead);
+    for (let i = 1; i <= lastD; i++) {
+      const d = U.ymd(new Date(y0, m0, i)), v = TD.views.moodDay(d);
+      cells += `<button class="mcell ${d === sel ? 'sel' : ''} ${d === today ? 'today' : ''}" data-action="mood-pick" data-date="${d}" aria-label="${U.fmtLong(d)}">
+        <span class="n">${i}</span>
+        ${v ? `<span class="mb"><i style="height:${Math.max(8, v.stress)}%;background:${COLORS.stress}"></i><i style="height:${Math.max(8, v.happy)}%;background:${COLORS.happy}"></i></span>` : '<span class="mb"></span>'}
+      </button>`;
+    }
+
+    // 이번 달 정리
+    const all = logs().filter((e) => e.date.startsWith(ym));
+    let stats = `<p class="empty">${T('No check-ins this month')}</p>`;
+    if (all.length) {
+      const hi = days.filter(([, v]) => v.stress >= 50);
+      const det = all.filter((e) => e.bed && e.stress >= 50);
+      const cnt = {};
+      det.forEach((e) => flags(e).rows.filter((r) => r.bad).forEach((r) => (cnt[r.note] = (cnt[r.note] || 0) + 1)));
+      const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      const wd = {};
+      hi.forEach(([d]) => { const k = (U.parse(d).getDay() + 6) % 7; wd[k] = (wd[k] || 0) + 1; });
+      const topWd = Object.entries(wd).sort((a, b) => b[1] - a[1])[0];
+      const avgN = (k) => (det.reduce((a, e) => a + e[k], 0) / det.length);
+      const avgSleep = det.length ? Math.round(det.reduce((a, e) => a + sleepMin(e.bed, e.wake), 0) / det.length / 10) * 10 : 0;
+      stats = `
+        <div class="mood-stats">
+          <div><span>${T('avg stress')}</span><b style="color:${COLORS.stress}">${avgOf(all, 'stress')}</b></div>
+          <div><span>${T('avg happiness')}</span><b style="color:${COLORS.happy}">${avgOf(all, 'happy')}</b></div>
+          <div><span>${T('stressed days')}</span><b>${T('{n} days', { n: hi.length })}</b></div>
+        </div>
+        ${det.length ? `
+          <div class="mood-sec">${T('On stressed days')}</div>
+          <div class="mood-table">
+            <div><span>${T('Sleep')}</span><b>${fmtDur(avgSleep)}</b></div>
+            <div><span>${T('Work')}</span><b>${fmtH(Math.round(avgN('work') * 10) / 10)}</b></div>
+            <div><span>${T('Phone')}</span><b>${fmtH(Math.round(avgN('phone') * 10) / 10)}</b></div>
+            <div><span>${T('Caffeine')}</span><b>${T('{n} cups', { n: Math.round(avgN('caf') * 10) / 10 })}</b></div>
+          </div>
+          ${top.length ? `<p class="mood-line"><span>${T('Most often')}</span>${top.map(([k, n]) => T('{x} ({n}×)', { x: T(k), n })).join(' · ')}</p>` : ''}
+          ${topWd && hi.length >= 3 ? `<p class="mood-line"><span>${T('Heaviest weekday')}</span>${U.DOW_HEAD[topWd[0]]} · ${T('{n} days', { n: topWd[1] })}</p>` : ''}
+          <p class="mood-note small">${T('Only shown for check-ins with stress 50+.')}</p>` : ''}`;
+    }
+
+    const left = `
+      <section class="panel">
+        <div class="ph"><span>${U.fmtMonth(month)}</span><span class="r">
+          <button class="icon-btn" data-action="mood-month" data-n="-1" aria-label="${T('Previous month')}">${TD.icon('left', 15)}</button>
+          <button class="icon-btn" data-action="mood-month" data-n="1" aria-label="${T('Next month')}">${TD.icon('right', 15)}</button></span></div>
+        <div class="pb">
+          <div class="mcal">${U.DOW_HEAD.map((d) => `<span class="dh">${d}</span>`).join('')}${cells}</div>
+          ${days.length ? chart(month, days) : ''}
+          <div class="mood-legend"><span><i style="background:${COLORS.stress}"></i>${T('Stress')}</span><span><i style="background:${COLORS.happy}"></i>${T('Happiness')}</span></div>
+        </div>
+      </section>`;
+    const list = map[sel] || [];
+    const right = `
+      <section class="panel">
+        <div class="ph"><span>${U.fmtLong(sel)}</span></div>
+        <div class="pb">${list.length ? list.slice().reverse().map(entryCard).join('') : `<p class="empty">${T('No check-in this day')}</p>`}</div>
+      </section>
+      <section class="panel"><div class="ph"><span>${U.fmtMonth(month)}</span></div><div class="pb">${stats}</div></section>`;
+    return { title: T('Mood'), actions: `<button class="btn" data-action="mood-open">${T('Check in')}</button>`, left, right };
+  };
+
+  A['mood-pick'] = (el) => { TD.state.moodSel = el.dataset.date; TD.app.render(); };
+  A['mood-month'] = (el) => {
+    const d = U.parse(TD.state.moodMonth);
+    d.setMonth(d.getMonth() + Number(el.dataset.n));
+    TD.state.moodMonth = U.ymd(d).slice(0, 8) + '01';
+    TD.state.moodSel = null;
+    TD.app.render();
+  };
+  A['mood-del'] = (el) =>
+    TD.ui.confirm(T('Delete'), T('Delete this check-in?'), T('Delete'), () =>
+      TD.store.update((s) => (s.moods = s.moods.filter((m) => m.id !== el.dataset.id))));
 })();

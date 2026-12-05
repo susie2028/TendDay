@@ -10,6 +10,11 @@
       <button class="icon-btn todo-more" data-action="todo-menu" data-id="${t.id}" aria-label="${TD.t('More')}">${icon('more', 15)}</button>
     </li>`;
 
+  /* 기분 기록이 있는 날: 작은 점 (스트레스 50 이상이면 붉은색, 아니면 하늘색) */
+  const moodMark = (d) => {
+    const v = TD.views.moodDay && TD.views.moodDay(d);
+    return v ? `<i class="mood-mark ${v.stress >= 50 ? 'hi' : ''}" title="${TD.t('Stress')} ${v.stress} · ${TD.t('Happiness')} ${v.happy}"></i>` : '<i class="mood-mark none"></i>';
+  };
   function dayStamp(d, sel, today, withLeft) {
     const st = M.dayStatus(d);
     const p = st.total ? Math.round(((st.total - st.left) / st.total) * 100) : 0;
@@ -17,6 +22,7 @@
     return `<button class="day ${d === sel ? 'sel' : ''} ${d === today ? 'today' : ''}" data-action="pick-day" data-date="${d}" aria-label="${U.fmtLong(d)}" aria-pressed="${d === sel}">
         <span class="stamp ${cls}" style="--p:${p}%"><span class="num">${U.parse(d).getDate()}</span></span>
         ${withLeft ? `<span class="day-left">${st.left || ''}</span>` : ''}
+        ${moodMark(d)}
       </button>`;
   }
   const DOW_HEAD = () => U.DOW_HEAD.map((d) => `<span class="dh">${d}</span>`).join('');
